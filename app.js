@@ -7,7 +7,16 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function fm(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 function credit(t){var u=location.origin&&location.origin!=='null'?location.origin+'/#'+t.id:'';return '♪ "'+t.title+'" by Frenchfries777'+(u?' · '+u:'')+' · CC BY 4.0';}
 function fname(t){return ('Frenchfries777 - '+t.title).replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.mp3';}
-fetch('data/tracks.json').then(function(r){return r.json();}).then(function(d){D=d;T=d.tracks;init();}).catch(function(){$('count').textContent='곡 목록을 불러오지 못했어요.';});
+var SBU='https://kebsbuvuutilitwlvxzv.supabase.co',SBK='sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf';
+/* 관리 페이지에서 고친 이름·장르·설명과 새로 올린 곡 (없거나 못 불러오면 기본 목록만 써요) */
+function extra(){var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();},4000);
+  return fetch(SBU+'/rest/v1/mh_tracks?select=*&order=created_at.desc',{headers:{apikey:SBK,Authorization:'Bearer '+SBK},signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.json():[];}).catch(function(){return[];});}
+function merge(base,rows){var by={};base.forEach(function(t){by[t.id]=t;});var add=[];
+  rows.forEach(function(r){var t=by[r.id];
+    if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;}
+    else if(!r.hidden&&r.file&&r.peaks)add.push({id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
+  return add.concat(base.filter(function(t){return !t._hide;}));}
+Promise.all([fetch('data/tracks.json').then(function(r){return r.json();}),extra()]).then(function(a){D=a[0];T=merge(a[0].tracks,a[1]);init();}).catch(function(){$('count').textContent='곡 목록을 불러오지 못했어요.';});
 function uniq(f){var o={},a=[];T.forEach(function(t){[].concat(f(t)).forEach(function(v){if(!o[v]){o[v]=0;a.push(v);}o[v]++;});});return a.map(function(v){return[v,o[v]];});}
 function chips(id,label,key,list){
   var h='<span class="lb">'+label+'</span>';
@@ -81,6 +90,8 @@ function onClick(e){
   if(ch&&(ch.classList.contains('chip')||ch.classList.contains('tag'))){var k=ch.dataset.k,v=ch.dataset.v;sel[k]=sel[k]===v?null:v;render();return;}
   var r=e.target.closest('.tr');if(!r)return;
   var t=byId(r.dataset.id),a=e.target.closest('[data-a]');
+  var dl=e.target.closest('a.dl');
+  if(dl&&/^https?:/.test(t.file)){e.preventDefault();fetch(t.file).then(function(x){return x.blob();}).then(function(bl){var u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download=fname(t);document.body.appendChild(l);l.click();document.body.removeChild(l);setTimeout(function(){URL.revokeObjectURL(u);},4000);}).catch(function(){window.open(t.file,'_blank');});return;}
   if(!a)return;
   if(a.dataset.a==='play'){if(cur===t.id)toggle();else play(t);}
   else if(a.dataset.a==='seek'){
