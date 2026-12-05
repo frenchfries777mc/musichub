@@ -21,9 +21,9 @@ function counts(){var ac=window.AbortController?new AbortController():null,tm=se
 Promise.all([fetch('data/tracks.json').then(function(r){return r.json();}),extra(),counts()]).then(function(a){D=a[0];T=merge(a[0].tracks,a[1]);var m={};a[2].forEach(function(x){m[x.track_id]=Number(x.n)||0;});T.forEach(function(t){t.dl=m[t.id]||0;});init();}).catch(function(){$('count').textContent='곡 목록을 불러오지 못했어요.';});
 function uniq(f){var o={},a=[];T.forEach(function(t){[].concat(f(t)).forEach(function(v){if(!o[v]){o[v]=0;a.push(v);}o[v]++;});});return a.map(function(v){return[v,o[v]];});}
 function chips(id,label,key,list){
-  var h='<span class="lb">'+label+'</span>';
+  var h='<span class="lb">'+label+'</span><div class="cw">';
   list.forEach(function(p){h+='<button type="button" class="chip" data-k="'+key+'" data-v="'+esc(p[0])+'">'+esc(p[0])+' <small>'+p[1]+'</small></button>';});
-  $(id).innerHTML=h;
+  $(id).innerHTML=h+'</div>';
 }
 function init(){
   var total=T.reduce(function(a,t){return a+t.dur;},0);
