@@ -25,9 +25,9 @@
     <div class="grid">
       <label>mp3 파일<input id="aFile" type="file" accept="audio/mpeg,.mp3"></label>
       <label>이름<input id="aTitle" type="text" maxlength="80"></label>
-      <label>장르<input id="aGenre" type="text" list="dlGenre" maxlength="20"></label>
-      <label>분위기 (쉼표로 구분)<input id="aMoods" type="text" list="dlMood" maxlength="60" placeholder="차분함, 아름다움"></label>
-      <label>출처 표시<input id="aGame" type="text" maxlength="30" value="오리지널"></label>
+      <label>장르<input id="aGenre" type="text" maxlength="20"><span class="pk" data-k="genre"></span></label>
+      <label>분위기 (쉼표로 구분)<input id="aMoods" type="text" maxlength="60" placeholder="차분함, 아름다움"><span class="pk" data-k="moods"></span></label>
+      <label>출처 표시<input id="aGame" type="text" maxlength="30" value="오리지널"><span class="pk" data-k="game"></span></label>
       <label class="wide">설명<input id="aDesc" type="text" maxlength="120"></label>
     </div>
     <div class="row"><button class="btn dl" id="aGo" disabled>올리기</button><span class="msg" id="aMsg"></span></div>
@@ -38,7 +38,6 @@
     <input id="eq" type="search" placeholder="곡 찾기" class="eq">
     <div id="eList"></div>
   </section>
-  <datalist id="dlGenre"></datalist><datalist id="dlMood"></datalist>
 </main>
 <script src="admin.js"></script>
 </body>
