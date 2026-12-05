@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Musichub · 관리</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="../"><span class="dot"></span><b>Musichub</b><i>관리</i></a><a class="hubl" href="../">사이트 →</a></header>
+<main class="adm">
+  <section class="box" id="auth">
+    <h2>개발자 로그인</h2>
+    <p class="small">GitHub 토큰(저장소 musichub의 Contents 쓰기 권한)을 넣으면 곡을 올리고 고칠 수 있어요. 토큰은 이 기기 브라우저에만 저장돼요.</p>
+    <div class="row"><input id="tok" type="password" placeholder="github_pat_..." autocomplete="off"><button class="btn" id="login">확인</button><button class="btn" id="logout" hidden>로그아웃</button></div>
+    <div class="msg" id="authMsg"></div>
+  </section>
+
+  <section class="box" id="addBox" hidden>
+    <h2>곡 추가</h2>
+    <div class="grid">
+      <label>mp3 파일<input id="aFile" type="file" accept="audio/mpeg,.mp3"></label>
+      <label>이름<input id="aTitle" type="text" maxlength="80"></label>
+      <label>장르<input id="aGenre" type="text" list="dlGenre" maxlength="20"></label>
+      <label>분위기 (쉼표로 구분)<input id="aMoods" type="text" list="dlMood" maxlength="60" placeholder="차분함, 아름다움"></label>
+      <label>출처 표시<input id="aGame" type="text" maxlength="30" value="오리지널"></label>
+      <label class="wide">설명<input id="aDesc" type="text" maxlength="120"></label>
+    </div>
+    <div class="row"><button class="btn dl" id="aGo" disabled>올리기</button><span class="msg" id="aMsg"></span></div>
+  </section>
+
+  <section class="box" id="editBox" hidden>
+    <h2>곡 고치기</h2>
+    <input id="eq" type="search" placeholder="곡 찾기" class="eq">
+    <div id="eList"></div>
+  </section>
+  <datalist id="dlGenre"></datalist><datalist id="dlMood"></datalist>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>
