@@ -7,11 +7,17 @@ function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function say(id,t,c){var e=$(id);e.textContent=t||'';e.className='msg'+(c?' '+c:'');}
 function H(x){var h={apikey:KEY,Authorization:'Bearer '+(tok||KEY)};for(var k in x)h[k]=x[k];return h;}
-function rest(path,opt){opt=opt||{};opt.headers=H(opt.headers||{});
+var rtok='',rp=null;
+function expSoon(){try{var e=JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp;return e*1000-Date.now()<120000;}catch(x){return true;}}
+function ensure(){if(!tok||!expSoon())return Promise.resolve();if(rp)return rp;
+  var r=rtok;try{r=localStorage.getItem(RK)||rtok;}catch(e){}
+  rp=auth({refresh_token:r},'refresh_token').then(function(x){rp=null;if(!x.ok)throw new Error('로그인이 만료됐어요. 다시 로그인해 주세요.');tok=x.j.access_token;rtok=x.j.refresh_token;try{localStorage.setItem(RK,rtok);}catch(e){}},function(e){rp=null;throw e;});return rp;}
+function rest(path,opt){opt=opt||{};return ensure().then(function(){opt.headers=H(opt.headers||{});return rest0(path,opt);});}
+function rest0(path,opt){
   return fetch(SB+'/rest/v1/'+path,opt).then(function(r){return r.text().then(function(t){var j=t?JSON.parse(t):null;if(!r.ok){var e=new Error((j&&j.message)||('HTTP '+r.status));e.status=r.status;throw e;}return j;});});}
 function auth(body,q){return fetch(SB+'/auth/v1/token?grant_type='+q,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});});}
 function idLocal(u){return String(u).toLowerCase().replace(/[^a-z0-9_]/g,'');}
-function fin(j){tok=j.access_token;uid=j.user.id;try{localStorage.setItem(RK,j.refresh_token);}catch(e){}
+function fin(j){tok=j.access_token;rtok=j.refresh_token;uid=j.user.id;try{localStorage.setItem(RK,j.refresh_token);}catch(e){}
   return rest('ff_devs?select=role&user_id=eq.'+uid).then(function(r){if(!r||!r[0]||r[0].role!=='owner'){tok='';try{localStorage.removeItem(RK);}catch(e){}throw new Error('총괄 개발자 계정만 쓸 수 있어요.');}});}
 function login(){
   var id=$('uid').value.trim(),pw=$('pw').value;if(!id||!pw){say('authMsg','아이디와 비밀번호를 넣어 주세요.','err');return;}
@@ -59,7 +65,7 @@ function add(){if(!pend||busy)return;busy=true;chk();
   var f=pend.file,t=$('aTitle').value.trim(),id='original-'+slug(f.name);
   if(view().some(function(x){return x.id===id;}))id+='-'+Date.now().toString(36).slice(-4);
   say('aMsg','올리는 중…');
-  fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'POST',headers:H({'Content-Type':'audio/mpeg','x-upsert':'false'}),body:f})
+  ensure().then(function(){return fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'POST',headers:H({'Content-Type':'audio/mpeg','x-upsert':'false'}),body:f});})
   .then(function(r){if(!r.ok)return r.json().then(function(j){throw new Error(j.message||('HTTP '+r.status));});})
   .then(function(){return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:id,title:t,game:$('aGame').value.trim()||'오리지널',descr:$('aDesc').value.trim(),genre:$('aGenre').value.trim(),moods:moods($('aMoods').value),dur:pend.a.dur,size:f.size,file:SB+'/storage/v1/object/public/musichub/'+id+'.mp3',peaks:pend.a.peaks})});})
   .then(function(){say('aMsg','올렸어요. 사이트에 바로 보여요.','ok');['aFile','aTitle','aGenre','aMoods','aDesc'].forEach(function(k){$(k).value='';});pend=null;return load();})
@@ -84,7 +90,7 @@ function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
     if(t.hidden){busy=true;post({hidden:false}).then(load).catch(fail).then(function(){busy=false;});return;}
     if(b.dataset.arm!=='1'){b.dataset.arm='1';var o=b.textContent;b.textContent='정말 '+o+'?';setTimeout(function(){b.dataset.arm='';b.textContent=o;},4000);return;}
     busy=true;m.textContent='처리하는 중…';
-    (t.added?rest('mh_tracks?id=eq.'+encodeURIComponent(id),{method:'DELETE'}).then(function(){return fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'DELETE',headers:H({})});})
+    (t.added?rest('mh_tracks?id=eq.'+encodeURIComponent(id),{method:'DELETE'}).then(function(){return ensure().then(function(){return fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'DELETE',headers:H({})});});})
             :post({hidden:true})).then(load).catch(fail).then(function(){busy=false;});return;}
   var v={};[].forEach.call(r.querySelectorAll('input[data-f]'),function(i){v[i.dataset.f]=i.value.trim();});
   if(!v.title||!v.genre){m.textContent='이름과 장르는 비울 수 없어요.';m.className='msg err';return;}
