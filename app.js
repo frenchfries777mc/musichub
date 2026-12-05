@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null}, q='', sort='game';
+var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null}, q='', sort='dl';
 au.preload='none';
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -14,7 +14,7 @@ function extra(){var ac=window.AbortController?new AbortController():null,tm=set
 function merge(base,rows){var by={};base.forEach(function(t){by[t.id]=t;});var add=[];
   rows.forEach(function(r){var t=by[r.id];
     if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;}
-    else if(!r.hidden&&r.file&&r.peaks)add.push({id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
+    else if(!r.hidden&&r.file&&r.peaks)add.push({at:Date.parse(r.created_at)||0,id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
   return add.concat(base.filter(function(t){return !t._hide;}));}
 function counts(){var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();},4000);
   return fetch(SBU+'/rest/v1/mh_downloads?select=*',{headers:{apikey:SBK,Authorization:'Bearer '+SBK},signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.json():[];}).catch(function(){return[];});}
@@ -57,6 +57,7 @@ function render(){
   view=T.filter(match);
   var ord=T.map(function(t,i){return i;});
   view.sort(function(a,b){
+    if(sort==='new')return (b.at||0)-(a.at||0)||T.indexOf(a)-T.indexOf(b);
     if(sort==='dl')return (b.dl||0)-(a.dl||0)||T.indexOf(a)-T.indexOf(b);
     if(sort==='title')return a.title.localeCompare(b.title,'ko');
     if(sort==='dur-d')return b.dur-a.dur;
