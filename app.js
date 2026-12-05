@@ -1,0 +1,124 @@
+(function(){
+'use strict';
+var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null}, q='', sort='game';
+au.preload='none';
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fm(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+function credit(t){var u=location.origin&&location.origin!=='null'?location.origin+'/#'+t.id:'';return '♪ "'+t.title+'" by Frenchfries777'+(u?' · '+u:'')+' · CC BY 4.0';}
+function fname(t){return ('Frenchfries777 - '+t.title).replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.mp3';}
+fetch('data/tracks.json').then(function(r){return r.json();}).then(function(d){D=d;T=d.tracks;init();}).catch(function(){$('count').textContent='곡 목록을 불러오지 못했어요.';});
+function uniq(f){var o={},a=[];T.forEach(function(t){[].concat(f(t)).forEach(function(v){if(!o[v]){o[v]=0;a.push(v);}o[v]++;});});return a.map(function(v){return[v,o[v]];});}
+function chips(id,label,key,list){
+  var h='<span class="lb">'+label+'</span>';
+  list.forEach(function(p){h+='<button type="button" class="chip" data-k="'+key+'" data-v="'+esc(p[0])+'">'+esc(p[0])+' <small>'+p[1]+'</small></button>';});
+  $(id).innerHTML=h;
+}
+function init(){
+  var total=T.reduce(function(a,t){return a+t.dur;},0);
+  $('stats').innerHTML='<span><b>'+T.length+'</b>곡</span><span>총 <b>'+Math.round(total/60)+'</b>분</span><span><b>mp3</b> 무료 다운로드</span>';
+  chips('fMood','분위기','mood',uniq(function(t){return t.moods;}).sort(function(a,b){return b[1]-a[1];}));
+  chips('fGenre','장르','genre',uniq(function(t){return t.genre;}).sort(function(a,b){return b[1]-a[1];}));
+  document.addEventListener('click',onClick);
+  $('q').addEventListener('input',function(){q=this.value.trim().toLowerCase();render();});
+  $('sort').addEventListener('change',function(){sort=this.value;render();});
+  au.addEventListener('timeupdate',tick);au.addEventListener('ended',function(){go(1);});
+  au.addEventListener('play',paint);au.addEventListener('pause',paint);au.addEventListener('loadedmetadata',tick);
+  $('pPlay').onclick=function(){if(cur<0){if(view.length)play(view[0]);}else toggle();};
+  $('pNext').onclick=function(){go(1);};
+  $('pSeek').addEventListener('input',function(){if(au.duration)au.currentTime=au.duration*this.value/1000;});
+  render();
+  var h=decodeURIComponent((location.hash||'').slice(1));
+  if(h){var t=T.filter(function(x){return x.id===h;})[0];if(t){var el=$('t-'+t.id);if(el)el.scrollIntoView({block:'center'});}}
+}
+function match(t){
+  if(sel.mood&&t.moods.indexOf(sel.mood)<0)return false;
+  if(sel.genre&&t.genre!==sel.genre)return false;
+  if(q){var s=(t.title+' '+t.game+' '+t.genre+' '+t.moods.join(' ')+' '+t.desc).toLowerCase();if(s.indexOf(q)<0)return false;}
+  return true;
+}
+function render(){
+  view=T.filter(match);
+  var ord=T.map(function(t,i){return i;});
+  view.sort(function(a,b){
+    if(sort==='title')return a.title.localeCompare(b.title,'ko');
+    if(sort==='dur-d')return b.dur-a.dur;
+    if(sort==='dur-a')return a.dur-b.dur;
+    return T.indexOf(a)-T.indexOf(b);
+  });
+  $('count').textContent=view.length+'곡'+(view.length!==T.length?' / 전체 '+T.length+'곡':'');
+  $('empty').hidden=view.length>0;
+  var h='';
+  view.forEach(function(t){
+    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><button type="button" class="pb" data-a="play" aria-label="재생">▶</button>'+
+    '<div class="hd"><div class="nm">'+esc(t.title)+'</div><div class="sub"><em>'+esc(t.game)+'</em> · '+esc(t.desc)+'</div></div><div class="tm">'+fm(t.dur)+'</div>'+
+    '<div class="wf" data-a="seek"><canvas></canvas><div class="hov"></div></div>'+
+    '<div class="cr"><b>표기</b> <span>'+esc(credit(t))+'</span></div><div class="act">'+t.moods.map(function(m){return '<button type="button" class="tag" data-k="mood" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
+    '<button type="button" class="tag" data-k="genre" data-v="'+esc(t.genre)+'">#'+esc(t.genre)+'</button><span class="sp"></span>'+
+    '<button type="button" class="btn" data-a="copy">표기 복사</button><a class="btn dl" href="'+t.file+'" download="'+esc(fname(t))+'">mp3 받기</a></div></li>';
+  });
+  $('list').innerHTML=h;
+  [].forEach.call(document.querySelectorAll('.chip'),function(c){c.classList.toggle('on',sel[c.dataset.k]===c.dataset.v);});
+  [].forEach.call(document.querySelectorAll('.tr'),function(r){draw(r);});
+  paint();
+}
+function byId(id){return T.filter(function(t){return t.id===id;})[0];}
+function draw(r,p){
+  var t=byId(r.dataset.id),c=r.querySelector('canvas'),w=c.clientWidth||600,h=c.clientHeight||46,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
+  var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  var n=t.peaks.length,bw=w/n,pp=p||0;
+  for(var i=0;i<n;i++){
+    var v=t.peaks[i]/100*(h-4)/1,bh=Math.max(2,v),done=(i+.5)/n<=pp;
+    x.fillStyle=done?'#ffd54a':'#3a3a3a';
+    var rx=i*bw+bw*.18,rw=Math.max(1,bw*.64);
+    x.fillRect(rx,(h-bh)/2,rw,bh);
+  }
+}
+function curTrack(){return cur<0?null:byId(cur);}
+function onClick(e){
+  var ch=e.target.closest('[data-k]');
+  if(ch&&(ch.classList.contains('chip')||ch.classList.contains('tag'))){var k=ch.dataset.k,v=ch.dataset.v;sel[k]=sel[k]===v?null:v;render();return;}
+  var r=e.target.closest('.tr');if(!r)return;
+  var t=byId(r.dataset.id),a=e.target.closest('[data-a]');
+  if(!a)return;
+  if(a.dataset.a==='play'){if(cur===t.id)toggle();else play(t);}
+  else if(a.dataset.a==='seek'){
+    var b=a.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-b.left)/b.width));
+    if(cur!==t.id){play(t,f);}else if(au.duration){au.currentTime=au.duration*f;if(au.paused)au.play();}
+  }else if(a.dataset.a==='copy'){
+    var txt=credit(t),ok=function(){a.textContent='복사됨 ✓';a.classList.add('ok');setTimeout(function(){a.textContent='표기 복사';a.classList.remove('ok');},1600);};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,function(){fb(txt,ok);});else fb(txt,ok);
+  }
+}
+function fb(txt,ok){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(ta);}
+function play(t,f){
+  cur=t.id;au.src=t.file;
+  var go=function(){if(f!=null&&au.duration)au.currentTime=au.duration*f;au.play().catch(function(){});};
+  if(f!=null)au.addEventListener('loadedmetadata',function h(){au.removeEventListener('loadedmetadata',h);go();});else go();
+  if(f!=null)au.load();
+  $('pTitle').textContent=t.title;$('pGame').textContent=t.game+' · Frenchfries777';
+  try{history.replaceState(null,'','#'+t.id);}catch(e){}
+  paint();
+}
+function toggle(){if(au.paused)au.play().catch(function(){});else au.pause();}
+function go(d){
+  if(!view.length)return;
+  var i=view.map(function(t){return t.id;}).indexOf(cur);
+  var n=view[(i+d+view.length)%view.length];if(i<0)n=view[0];play(n);
+}
+function paint(){
+  [].forEach.call(document.querySelectorAll('.tr'),function(r){
+    var on=r.dataset.id===cur;r.classList.toggle('cur',on);
+    r.querySelector('.pb').textContent=on&&!au.paused?'❚❚':'▶';
+    if(!on){var tt=byId(r.dataset.id);r.querySelector('.tm').textContent=fm(tt.dur);draw(r,0);}
+  });
+  $('pPlay').textContent=cur&&!au.paused?'❚❚':'▶';
+}
+function tick(){
+  var d=au.duration||0,p=d?au.currentTime/d:0;
+  $('pSeek').value=Math.round(p*1000);$('pTime').textContent=fm(au.currentTime)+' / '+fm(d);
+  var r=document.getElementById('t-'+cur);if(r){draw(r,p);r.querySelector('.tm').textContent=fm(au.currentTime)+' / '+fm(d);}
+}
+window.addEventListener('resize',function(){[].forEach.call(document.querySelectorAll('.tr'),function(r){draw(r,r.dataset.id===cur&&au.duration?au.currentTime/au.duration:0);});});
+})();
