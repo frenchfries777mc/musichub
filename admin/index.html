@@ -13,9 +13,10 @@
 <header class="top"><a class="brand" href="../"><span class="dot"></span><b>Musichub</b><i>관리</i></a><a class="hubl" href="../">사이트 →</a></header>
 <main class="adm">
   <section class="box" id="auth">
-    <h2>개발자 로그인</h2>
-    <p class="small">GitHub 토큰(저장소 musichub의 Contents 쓰기 권한)을 넣으면 곡을 올리고 고칠 수 있어요. 토큰은 이 기기 브라우저에만 저장돼요.</p>
-    <div class="row"><input id="tok" type="password" placeholder="github_pat_..." autocomplete="off"><button class="btn" id="login">확인</button><button class="btn" id="logout" hidden>로그아웃</button></div>
+    <h2>총괄 개발자 로그인</h2>
+    <p class="small">Frenchfries777 계정 중 총괄 개발자 태그가 있는 계정만 쓸 수 있어요.</p>
+    <div class="row" id="loginRow"><input id="uid" type="text" placeholder="아이디" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="btn" id="login">로그인</button></div>
+    <div class="row"><button class="btn" id="logout" hidden>로그아웃</button></div>
     <div class="msg" id="authMsg"></div>
   </section>
 

@@ -15,3 +15,5 @@
 .er .hd2{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut)}
 .btn.warn{border-color:#a33;color:#ff8a80}
 @media(max-width:620px){.grid{grid-template-columns:1fr}}
+
+.er.off{opacity:.55}
