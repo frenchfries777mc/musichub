@@ -33,9 +33,11 @@ function view(){var out=[],seen={};
   base.forEach(function(b){var r=rows[b.id],t={id:b.id,title:b.title,game:b.game,desc:b.desc,genre:b.genre,moods:b.moods,hidden:false,added:false};
     if(r){if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods)t.moods=r.moods;t.hidden=!!r.hidden;}out.push(t);});
   return out;}
-function hints(){var g={},m={};view().forEach(function(t){g[t.genre]=1;(t.moods||[]).forEach(function(x){m[x]=1;});});
-  $('dlGenre').innerHTML=Object.keys(g).map(function(x){return '<option value="'+esc(x)+'">';}).join('');
-  $('dlMood').innerHTML=Object.keys(m).map(function(x){return '<option value="'+esc(x)+'">';}).join('');}
+function vals(k){var o={};view().forEach(function(t){if(k==='moods')(t.moods||[]).forEach(function(x){o[x]=(o[x]||0)+1;});else{var v=k==='game'?t.game:t.genre;if(v)o[v]=(o[v]||0)+1;}});return Object.keys(o).sort(function(x,y){return o[y]-o[x];});}
+function inp(box){var g=box.closest('label')||box.parentNode;return g.querySelector('input');}
+function sync(box){var i=inp(box),cur=box.dataset.k==='moods'?moods(i.value):[i.value.trim()];[].forEach.call(box.querySelectorAll('button'),function(b){b.classList.toggle('on',cur.indexOf(b.dataset.v)>=0);});}
+function fillPk(root){[].forEach.call((root||document).querySelectorAll('.pk'),function(box){var L=vals(box.dataset.k);box.innerHTML=L.map(function(v){return '<button type="button" data-v="'+esc(v)+'">'+esc(v)+'</button>';}).join('');sync(box);});}
+function hints(){fillPk();}
 function moods(s){return s.split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean);}
 function analyze(file){
   return file.arrayBuffer().then(function(buf){var AC=window.AudioContext||window.webkitAudioContext,c=new AC();
@@ -69,11 +71,11 @@ function render(){var q=($('eq').value||'').trim().toLowerCase();
   $('eList').innerHTML=L.map(function(t){
     return '<div class="er'+(t.hidden?' off':'')+'" data-id="'+esc(t.id)+'"><div class="hd2"><b>'+esc(t.title)+(t.hidden?' (숨김)':'')+'</b><span>'+esc(t.id)+'</span></div><div class="grid">'+
     '<label>이름<input type="text" data-f="title" value="'+esc(t.title)+'"></label>'+
-    '<label>장르<input type="text" data-f="genre" list="dlGenre" value="'+esc(t.genre)+'"></label>'+
-    '<label>분위기 (쉼표로 구분)<input type="text" data-f="moods" list="dlMood" value="'+esc((t.moods||[]).join(', '))+'"></label>'+
-    '<label>출처 표시<input type="text" data-f="game" value="'+esc(t.game)+'"></label>'+
+    '<label>장르<input type="text" data-f="genre" value="'+esc(t.genre)+'"><span class="pk" data-k="genre"></span></label>'+
+    '<label>분위기 (쉼표로 구분)<input type="text" data-f="moods" value="'+esc((t.moods||[]).join(', '))+'"><span class="pk" data-k="moods"></span></label>'+
+    '<label>출처 표시<input type="text" data-f="game" value="'+esc(t.game)+'"><span class="pk" data-k="game"></span></label>'+
     '<label class="wide">설명<input type="text" data-f="desc" value="'+esc(t.desc)+'"></label></div>'+
-    '<div class="row"><button class="btn dl" data-a="save">저장</button><button class="btn warn" data-a="del">'+(t.hidden?'되돌리기':(t.added?'삭제':'숨기기'))+'</button><span class="msg"></span></div></div>';}).join('');}
+    '<div class="row"><button class="btn dl" data-a="save">저장</button><button class="btn warn" data-a="del">'+(t.hidden?'되돌리기':(t.added?'삭제':'숨기기'))+'</button><span class="msg"></span></div></div>';}).join('');fillPk($('eList'));}
 function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
   var r=b.closest('.er'),id=r.dataset.id,t=view().filter(function(x){return x.id===id;})[0],m=r.querySelector('.msg');
   function fail(er){m.textContent='실패: '+er.message;m.className='msg err';}
@@ -90,6 +92,10 @@ function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
   post({title:v.title,genre:v.genre,moods:moods(v.moods),game:v.game||'오리지널',descr:v.desc}).then(function(){m.textContent='저장했어요. 사이트에 바로 보여요.';m.className='msg ok';rows[id]=Object.assign(rows[id]||{},{title:v.title,genre:v.genre,moods:moods(v.moods),game:v.game||'오리지널',descr:v.desc});hints();}).catch(fail).then(function(){busy=false;});}
 $('login').onclick=login;$('logout').onclick=logout;$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
 $('aFile').addEventListener('change',onFile);$('aGo').onclick=add;['aTitle','aGenre'].forEach(function(k){$(k).addEventListener('input',chk);});
+document.addEventListener('click',function(e){var b=e.target.closest('.pk button');if(!b)return;var box=b.parentNode,i=inp(box),v=b.dataset.v;
+  if(box.dataset.k==='moods'){var m=moods(i.value),x=m.indexOf(v);if(x>=0)m.splice(x,1);else m.push(v);i.value=m.join(', ');}else i.value=v;
+  sync(box);i.dispatchEvent(new Event('input',{bubbles:true}));});
+document.addEventListener('input',function(e){var l=e.target.closest&&e.target.closest('label');if(l){var bx=l.querySelector('.pk');if(bx)sync(bx);}});
 $('eList').addEventListener('click',edit);$('eq').addEventListener('input',function(){if(base.length)render();});
 restore();
 })();
