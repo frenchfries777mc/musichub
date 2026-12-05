@@ -63,7 +63,10 @@ function add(){if(!pend||busy)return;busy=true;chk();
   .then(function(){say('aMsg','올렸어요. 사이트에 바로 보여요.','ok');['aFile','aTitle','aGenre','aMoods','aDesc'].forEach(function(k){$(k).value='';});pend=null;return load();})
   .catch(function(e){say('aMsg','실패: '+e.message,'err');}).then(function(){busy=false;chk();});}
 function render(){var q=($('eq').value||'').trim().toLowerCase();
-  $('eList').innerHTML=view().filter(function(t){return !q||(t.title+' '+t.genre+' '+t.desc).toLowerCase().indexOf(q)>=0;}).map(function(t){
+  if(!q){$('eList').innerHTML='<p class="small">곡 이름, 장르, 설명으로 검색하면 나타나요.</p>';return;}
+  var L=view().filter(function(t){return !q||(t.title+' '+t.genre+' '+t.desc+' '+t.id).toLowerCase().indexOf(q)>=0;});
+  if(!L.length){$('eList').innerHTML='<p class="small">맞는 곡이 없어요.</p>';return;}
+  $('eList').innerHTML=L.map(function(t){
     return '<div class="er'+(t.hidden?' off':'')+'" data-id="'+esc(t.id)+'"><div class="hd2"><b>'+esc(t.title)+(t.hidden?' (숨김)':'')+'</b><span>'+esc(t.id)+'</span></div><div class="grid">'+
     '<label>이름<input type="text" data-f="title" value="'+esc(t.title)+'"></label>'+
     '<label>장르<input type="text" data-f="genre" list="dlGenre" value="'+esc(t.genre)+'"></label>'+
