@@ -13,7 +13,7 @@ function extra(){var ac=window.AbortController?new AbortController():null,tm=set
   return fetch(SBU+'/rest/v1/mh_tracks?select=*&order=created_at.desc',{headers:{apikey:SBK,Authorization:'Bearer '+SBK},signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.json():[];}).catch(function(){return[];});}
 function merge(base,rows){var by={};base.forEach(function(t){by[t.id]=t;});var add=[];
   rows.forEach(function(r){var t=by[r.id];
-    if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;}
+    if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;if(r.file&&r.peaks){t.file=r.file;t.peaks=r.peaks;if(Number(r.dur))t.dur=Number(r.dur);if(r.size)t.size=r.size;}}
     else if(!r.hidden&&r.file&&r.peaks)add.push({at:Date.parse(r.created_at)||0,id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
   return add.concat(base.filter(function(t){return !t._hide;}));}
 function counts(){var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();},4000);
