@@ -81,6 +81,7 @@ function render(){var q=($('eq').value||'').trim().toLowerCase();
     '<label>분위기 (쉼표로 구분)<input type="text" data-f="moods" value="'+esc((t.moods||[]).join(', '))+'"><span class="pk" data-k="moods"></span></label>'+
     '<label>출처 표시<input type="text" data-f="game" value="'+esc(t.game)+'"><span class="pk" data-k="game"></span></label>'+
     '<label class="wide">설명<input type="text" data-f="desc" value="'+esc(t.desc)+'"></label></div>'+
+    '<div class="row swp"><label class="fl">mp3 바꾸기 <input type="file" data-swap accept="audio/mpeg,.mp3"></label><span class="msg"></span></div>'+
     '<div class="row"><button class="btn dl" data-a="save">저장</button><button class="btn warn" data-a="del">'+(t.hidden?'되돌리기':(t.added?'삭제':'숨기기'))+'</button><span class="msg"></span></div></div>';}).join('');fillPk($('eList'));}
 function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
   var r=b.closest('.er'),id=r.dataset.id,t=view().filter(function(x){return x.id===id;})[0],m=r.querySelector('.msg');
@@ -102,6 +103,22 @@ document.addEventListener('click',function(e){var b=e.target.closest('.pk button
   if(box.dataset.k==='moods'){var m=moods(i.value),x=m.indexOf(v);if(x>=0)m.splice(x,1);else m.push(v);i.value=m.join(', ');}else i.value=v;
   sync(box);i.dispatchEvent(new Event('input',{bubbles:true}));});
 document.addEventListener('input',function(e){var l=e.target.closest&&e.target.closest('label');if(l){var bx=l.querySelector('.pk');if(bx)sync(bx);}});
-$('eList').addEventListener('click',edit);$('eq').addEventListener('input',function(){if(base.length)render();});
+$('eList').addEventListener('click',edit);
+$('eList').addEventListener('change',function(e){var inp=e.target.closest('input[data-swap]');if(!inp||busy)return;
+  var f=inp.files[0],r=inp.closest('.er'),id=r.dataset.id,m=r.querySelector('.swp .msg');if(!f)return;
+  function bad(t){m.textContent=t;m.className='msg err';inp.value='';}
+  if(!/\.mp3$/i.test(f.name)&&f.type!=='audio/mpeg')return bad('mp3 파일만 올릴 수 있어요.');
+  if(f.size>50*1024*1024)return bad('파일이 너무 커요(50MB 이하).');
+  busy=true;m.className='msg';m.textContent='파형을 만드는 중…';
+  var name=id+'-'+Date.now().toString(36)+'.mp3',url=SB+'/storage/v1/object/public/musichub/'+name,old=rows[id]&&rows[id].file,a;
+  analyze(f).then(function(x){a=x;m.textContent='올리는 중…';return ensure();})
+  .then(function(){return fetch(SB+'/storage/v1/object/musichub/'+name,{method:'POST',headers:H({'Content-Type':'audio/mpeg','x-upsert':'false'}),body:f});})
+  .then(function(rs){if(!rs.ok)return rs.json().then(function(j){throw new Error(j.message||('HTTP '+rs.status));});})
+  .then(function(){return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:id,file:url,dur:a.dur,size:f.size,peaks:a.peaks})});})
+  .then(function(){rows[id]=Object.assign(rows[id]||{id:id},{file:url,dur:a.dur,size:f.size,peaks:a.peaks});
+    var pre=SB+'/storage/v1/object/public/musichub/';
+    if(old&&old.indexOf(pre)===0)fetch(SB+'/storage/v1/object/musichub/'+old.slice(pre.length),{method:'DELETE',headers:H({})}).catch(function(){});
+    m.textContent='바꿨어요('+Math.floor(a.dur/60)+':'+('0'+Math.round(a.dur%60)).slice(-2)+'). 사이트에 바로 보여요.';m.className='msg ok';inp.value='';})
+  .catch(function(er){bad('실패: '+er.message);}).then(function(){busy=false;});});$('eq').addEventListener('input',function(){if(base.length)render();});
 restore();
 })();

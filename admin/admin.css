@@ -21,3 +21,5 @@
 .pk{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .pk button{height:28px;min-width:64px;padding:0 10px;border:1px solid var(--bd);background:var(--pan2);border-radius:999px;font-size:12px;cursor:pointer;color:#cfcfcf}
 .pk button:hover{border-color:#555}.pk button.on{background:var(--gold2);border-color:var(--gold);color:var(--gold)}
+
+.fl{font-size:12px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.fl input{font-size:12px}.swp{margin-top:8px}
