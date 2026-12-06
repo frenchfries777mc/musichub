@@ -34,14 +34,16 @@ function load(){
     base=a[0].tracks;rows={};a[1].forEach(function(r){rows[r.id]=r;});hints();render();});
 }
 function view(){var out=[],seen={};
-  Object.keys(rows).forEach(function(k){var r=rows[k];if(base.some(function(b){return b.id===k;}))return;out.push({id:k,title:r.title,game:r.game,desc:r.descr,genre:r.genre,moods:r.moods||[],hidden:r.hidden,added:true,file:r.file});});
+  Object.keys(rows).forEach(function(k){var r=rows[k];if(base.some(function(b){return b.id===k;}))return;out.push({id:k,title:r.title,game:r.game,desc:r.descr,genre:r.genre,moods:r.moods||[],author:r.author,inst:r.instruments||[],hidden:r.hidden,added:true,file:r.file});});
   out.sort(function(a,b){return rows[b.id].created_at<rows[a.id].created_at?-1:1;});
-  base.forEach(function(b){var r=rows[b.id],t={id:b.id,title:b.title,game:b.game,desc:b.desc,genre:b.genre,moods:b.moods,hidden:false,added:false};
-    if(r){if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods)t.moods=r.moods;t.hidden=!!r.hidden;}out.push(t);});
+  base.forEach(function(b){var r=rows[b.id],t={id:b.id,title:b.title,game:b.game,desc:b.desc,genre:b.genre,moods:b.moods,author:'',inst:[],hidden:false,added:false};
+    if(r){if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods)t.moods=r.moods;if(r.author)t.author=r.author;if(r.instruments)t.inst=r.instruments;t.hidden=!!r.hidden;}out.push(t);});
+  out.forEach(function(t){t.inst=(t.inst||[]).slice();if(t.genre==='피아노'){t.genre='';if(t.inst.indexOf('피아노')<0)t.inst.push('피아노');}t.author=t.author||'Frenchfries777';t.genre=t.genre||'';});
   return out;}
-function vals(k){var o={};view().forEach(function(t){if(k==='moods')(t.moods||[]).forEach(function(x){o[x]=(o[x]||0)+1;});else{var v=k==='game'?t.game:t.genre;if(v)o[v]=(o[v]||0)+1;}});return Object.keys(o).sort(function(x,y){return o[y]-o[x];});}
+function vals(k){var o={};view().forEach(function(t){if(k==='moods'||k==='inst')(t[k==='inst'?'inst':'moods']||[]).forEach(function(x){o[x]=(o[x]||0)+1;});else{var v=k==='game'?t.game:(k==='author'?t.author:t.genre);if(v)o[v]=(o[v]||0)+1;}});
+  var D={genre:['클래식','네오클래식'],inst:['피아노'],author:['Frenchfries777']}[k]||[];D.forEach(function(x){if(!o[x])o[x]=0;});return Object.keys(o).sort(function(x,y){return o[y]-o[x];});}
 function inp(box){var g=box.closest('label')||box.parentNode;return g.querySelector('input');}
-function sync(box){var i=inp(box),cur=box.dataset.k==='moods'?moods(i.value):[i.value.trim()];[].forEach.call(box.querySelectorAll('button'),function(b){b.classList.toggle('on',cur.indexOf(b.dataset.v)>=0);});}
+function sync(box){var i=inp(box),cur=(box.dataset.k==='moods'||box.dataset.k==='inst')?moods(i.value):[i.value.trim()];[].forEach.call(box.querySelectorAll('button'),function(b){b.classList.toggle('on',cur.indexOf(b.dataset.v)>=0);});}
 function fillPk(root){[].forEach.call((root||document).querySelectorAll('.pk'),function(box){var L=vals(box.dataset.k);box.innerHTML=L.map(function(v){return '<button type="button" data-v="'+esc(v)+'">'+esc(v)+'</button>';}).join('');sync(box);});}
 function hints(){fillPk();}
 function moods(s){return s.split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean);}
@@ -54,7 +56,7 @@ function analyze(file){
       var mx=Math.max.apply(null,pk)||1;pk=pk.map(function(v){return Math.max(4,Math.round(100*Math.pow(v/mx,.8)));});
       try{c.close();}catch(e){}return{dur:Math.round(ab.duration*10)/10,peaks:pk};});});}
 function slug(s){return s.toLowerCase().replace(/\.mp3$/,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||('track-'+Date.now().toString(36));}
-function chk(){$('aGo').disabled=busy||!(pend&&$('aTitle').value.trim()&&$('aGenre').value.trim());}
+function chk(){$('aGo').disabled=busy||!(pend&&$('aTitle').value.trim()&&($('aGenre').value.trim()||$('aInst').value.trim()));}
 function onFile(){var f=$('aFile').files[0];pend=null;chk();if(!f)return;
   if(!/\.mp3$/i.test(f.name)&&f.type!=='audio/mpeg'){say('aMsg','mp3 파일만 올릴 수 있어요.','err');return;}
   if(f.size>50*1024*1024){say('aMsg','파일이 너무 커요(50MB 이하).','err');return;}
@@ -67,9 +69,9 @@ function add(){if(!pend||busy)return;busy=true;chk();
   say('aMsg','올리는 중…');
   ensure().then(function(){return fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'POST',headers:H({'Content-Type':'audio/mpeg','x-upsert':'false'}),body:f});})
   .then(function(r){if(!r.ok)return r.json().then(function(j){throw new Error(j.message||('HTTP '+r.status));});})
-  .then(function(){return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:id,title:t,game:$('aGame').value.trim()||'오리지널',descr:$('aDesc').value.trim(),genre:$('aGenre').value.trim(),moods:moods($('aMoods').value),dur:pend.a.dur,size:f.size,file:SB+'/storage/v1/object/public/musichub/'+id+'.mp3',peaks:pend.a.peaks})});})
-  .then(function(){say('aMsg','올렸어요. 사이트에 바로 보여요.','ok');['aFile','aTitle','aGenre','aMoods','aDesc'].forEach(function(k){$(k).value='';});pend=null;return load();})
-  .catch(function(e){say('aMsg','실패: '+e.message,'err');}).then(function(){busy=false;chk();});}
+  .then(function(){return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id:id,title:t,game:$('aGame').value.trim()||'오리지널',descr:$('aDesc').value.trim(),genre:$('aGenre').value.trim()||null,moods:moods($('aMoods').value),instruments:moods($('aInst').value),author:$('aAuthor').value.trim()||'Frenchfries777',dur:pend.a.dur,size:f.size,file:SB+'/storage/v1/object/public/musichub/'+id+'.mp3',peaks:pend.a.peaks})});})
+  .then(function(){say('aMsg','올렸어요. 사이트에 바로 보여요.','ok');['aFile','aTitle','aGenre','aMoods','aInst','aDesc'].forEach(function(k){$(k).value='';});pend=null;return load();})
+  .catch(function(e){say('aMsg','실패: '+(/author|instruments|schema cache/i.test(e.message)?'먼저 musichub-fields.sql을 실행해 주세요.':e.message),'err');}).then(function(){busy=false;chk();});}
 function render(){var q=($('eq').value||'').trim().toLowerCase();
   if(!q){$('eList').innerHTML='<p class="small">곡 이름, 장르, 설명으로 검색하면 나타나요.</p>';return;}
   var L=view().filter(function(t){return !q||(t.title+' '+t.genre+' '+t.desc+' '+t.id).toLowerCase().indexOf(q)>=0;});
@@ -79,13 +81,15 @@ function render(){var q=($('eq').value||'').trim().toLowerCase();
     '<label>이름<input type="text" data-f="title" value="'+esc(t.title)+'"></label>'+
     '<label>장르<input type="text" data-f="genre" value="'+esc(t.genre)+'"><span class="pk" data-k="genre"></span></label>'+
     '<label>분위기 (쉼표로 구분)<input type="text" data-f="moods" value="'+esc((t.moods||[]).join(', '))+'"><span class="pk" data-k="moods"></span></label>'+
+    '<label>악기 (쉼표로 구분)<input type="text" data-f="inst" value="'+esc((t.inst||[]).join(', '))+'"><span class="pk" data-k="inst"></span></label>'+
+    '<label>원작자<input type="text" data-f="author" value="'+esc(t.author)+'"><span class="pk" data-k="author"></span></label>'+
     '<label>출처 표시<input type="text" data-f="game" value="'+esc(t.game)+'"><span class="pk" data-k="game"></span></label>'+
     '<label class="wide">설명<input type="text" data-f="desc" value="'+esc(t.desc)+'"></label></div>'+
     '<div class="row swp"><label class="fl">mp3 바꾸기 <input type="file" data-swap accept="audio/mpeg,.mp3"></label><span class="msg"></span></div>'+
     '<div class="row"><button class="btn dl" data-a="save">저장</button><button class="btn warn" data-a="del">'+(t.hidden?'되돌리기':(t.added?'삭제':'숨기기'))+'</button><span class="msg"></span></div></div>';}).join('');fillPk($('eList'));}
 function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
   var r=b.closest('.er'),id=r.dataset.id,t=view().filter(function(x){return x.id===id;})[0],m=r.querySelector('.msg');
-  function fail(er){m.textContent='실패: '+er.message;m.className='msg err';}
+  function fail(er){m.textContent='실패: '+(/author|instruments|schema cache/i.test(er.message)?'먼저 musichub-fields.sql을 실행해 주세요.':er.message);m.className='msg err';}
   function post(o){o.id=id;return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(o)});}
   if(b.dataset.a==='del'){
     if(t.hidden){busy=true;post({hidden:false}).then(load).catch(fail).then(function(){busy=false;});return;}
@@ -94,13 +98,13 @@ function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
     (t.added?rest('mh_tracks?id=eq.'+encodeURIComponent(id),{method:'DELETE'}).then(function(){return ensure().then(function(){return fetch(SB+'/storage/v1/object/musichub/'+id+'.mp3',{method:'DELETE',headers:H({})});});})
             :post({hidden:true})).then(load).catch(fail).then(function(){busy=false;});return;}
   var v={};[].forEach.call(r.querySelectorAll('input[data-f]'),function(i){v[i.dataset.f]=i.value.trim();});
-  if(!v.title||!v.genre){m.textContent='이름과 장르는 비울 수 없어요.';m.className='msg err';return;}
+  if(!v.title||!(v.genre||moods(v.inst).length)){m.textContent='이름과, 장르나 악기 중 하나는 비울 수 없어요.';m.className='msg err';return;}
   busy=true;m.textContent='저장하는 중…';m.className='msg';
-  post({title:v.title,genre:v.genre,moods:moods(v.moods),game:v.game||'오리지널',descr:v.desc}).then(function(){m.textContent='저장했어요. 사이트에 바로 보여요.';m.className='msg ok';rows[id]=Object.assign(rows[id]||{},{title:v.title,genre:v.genre,moods:moods(v.moods),game:v.game||'오리지널',descr:v.desc});hints();}).catch(fail).then(function(){busy=false;});}
+  post({title:v.title,genre:v.genre||null,moods:moods(v.moods),instruments:moods(v.inst),author:v.author||'Frenchfries777',game:v.game||'오리지널',descr:v.desc}).then(function(){m.textContent='저장했어요. 사이트에 바로 보여요.';m.className='msg ok';rows[id]=Object.assign(rows[id]||{},{title:v.title,genre:v.genre||null,moods:moods(v.moods),instruments:moods(v.inst),author:v.author||'Frenchfries777',game:v.game||'오리지널',descr:v.desc});hints();}).catch(fail).then(function(){busy=false;});}
 $('login').onclick=login;$('logout').onclick=logout;$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
-$('aFile').addEventListener('change',onFile);$('aGo').onclick=add;['aTitle','aGenre'].forEach(function(k){$(k).addEventListener('input',chk);});
+$('aFile').addEventListener('change',onFile);$('aGo').onclick=add;['aTitle','aGenre','aInst'].forEach(function(k){$(k).addEventListener('input',chk);});
 document.addEventListener('click',function(e){var b=e.target.closest('.pk button');if(!b)return;var box=b.parentNode,i=inp(box),v=b.dataset.v;
-  if(box.dataset.k==='moods'){var m=moods(i.value),x=m.indexOf(v);if(x>=0)m.splice(x,1);else m.push(v);i.value=m.join(', ');}else i.value=v;
+  if(box.dataset.k==='moods'||box.dataset.k==='inst'){var m=moods(i.value),x=m.indexOf(v);if(x>=0)m.splice(x,1);else m.push(v);i.value=m.join(', ');}else i.value=v;
   sync(box);i.dispatchEvent(new Event('input',{bubbles:true}));});
 document.addEventListener('input',function(e){var l=e.target.closest&&e.target.closest('label');if(l){var bx=l.querySelector('.pk');if(bx)sync(bx);}});
 $('eList').addEventListener('click',edit);
