@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,inst:null,game:null}, q='', sort='dl';
+var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null}, q='', sort='dl';
 au.preload='none';
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -16,7 +16,7 @@ function merge(base,rows){var by={};base.forEach(function(t){by[t.id]=t;});var a
     if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;if(r.author)t.author=r.author;if(r.instruments&&r.instruments.length)t.inst=r.instruments;if(r.file&&r.peaks){t.file=r.file;t.peaks=r.peaks;if(Number(r.dur))t.dur=Number(r.dur);if(r.size)t.size=r.size;}}
     else if(!r.hidden&&r.file&&r.peaks)add.push({at:Date.parse(r.created_at)||0,id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],author:r.author||'',inst:r.instruments||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
   var out=add.concat(base.filter(function(t){return !t._hide;}));
-  out.forEach(function(t){t.inst=(t.inst||[]).slice();if(t.genre==='피아노'){t.genre='';if(t.inst.indexOf('피아노')<0)t.inst.push('피아노');}t.author=t.author||'Frenchfries777';});
+  out.forEach(function(t){t.moods=(t.moods||[]).slice();(t.inst||[]).concat(t.genre==='피아노'?['피아노']:[]).forEach(function(x){if(t.moods.indexOf(x)<0)t.moods.push(x);});delete t.inst;if(t.genre==='피아노')t.genre='';t.author=t.author||'Frenchfries777';});
   return out;}
 function counts(){var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort();},4000);
   return fetch(SBU+'/rest/v1/mh_downloads?select=*',{headers:{apikey:SBK,Authorization:'Bearer '+SBK},signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.json():[];}).catch(function(){return[];});}
@@ -31,8 +31,9 @@ function init(){
   var total=T.reduce(function(a,t){return a+t.dur;},0);
   $('stats').innerHTML='<span><b>'+T.length+'</b>곡</span><span>총 <b>'+Math.round(total/60)+'</b>분</span><span><b>mp3</b> 무료 다운로드</span>';
   chips('fMood','분위기','mood',uniq(function(t){return t.moods;}).sort(function(a,b){return b[1]-a[1];}));
-  chips('fGenre','장르','genre',uniq(function(t){return t.genre||[];}).sort(function(a,b){return b[1]-a[1];}));
-  chips('fInst','악기','inst',uniq(function(t){return t.inst;}).sort(function(a,b){return b[1]-a[1];}));
+  var GL=uniq(function(t){return t.genre||[];}).filter(function(p){return p[0]!=='피아노';}),FIX=['클래식','네오클래식'];
+  var gm={};GL.forEach(function(p){gm[p[0]]=p[1];});
+  chips('fGenre','장르','genre',FIX.map(function(g){return[g,gm[g]||0];}).concat(GL.filter(function(p){return FIX.indexOf(p[0])<0;}).sort(function(a,b){return b[1]-a[1];})));
   document.addEventListener('click',onClick);
   $('q').addEventListener('input',function(){q=this.value.trim().toLowerCase();render();});
   var sb=$('sortBtn'),sl=$('sortList');
@@ -53,8 +54,7 @@ function init(){
 function match(t){
   if(sel.mood&&t.moods.indexOf(sel.mood)<0)return false;
   if(sel.genre&&t.genre!==sel.genre)return false;
-  if(sel.inst&&t.inst.indexOf(sel.inst)<0)return false;
-  if(q){var s=(t.title+' '+t.game+' '+t.genre+' '+t.inst.join(' ')+' '+t.author+' '+t.moods.join(' ')+' '+t.desc).toLowerCase();if(s.indexOf(q)<0)return false;}
+  if(q){var s=(t.title+' '+t.game+' '+t.genre+' '+t.author+' '+t.moods.join(' ')+' '+t.desc).toLowerCase();if(s.indexOf(q)<0)return false;}
   return true;
 }
 function render(){
@@ -76,7 +76,6 @@ function render(){
     '<div class="hd"><div class="nm">'+esc(t.title)+'</div><div class="sub"><em>'+esc(t.game)+'</em> · '+esc(t.desc)+' · 원작자 '+esc(t.author)+'</div></div><div class="rt"><div class="tm">'+fm(t.dur)+'</div><div class="dc" title="다운로드 수">⬇ <span>'+(t.dl||0)+'</span></div></div>'+
     '<div class="wf" data-a="seek"><canvas></canvas><div class="hov"></div></div>'+
     '<div class="cr"><b>표기</b> <span>'+esc(credit(t))+'</span></div><div class="act">'+t.moods.map(function(m){return '<button type="button" class="tag" data-k="mood" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
-    t.inst.map(function(m){return '<button type="button" class="tag" data-k="inst" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
     (t.genre?'<button type="button" class="tag" data-k="genre" data-v="'+esc(t.genre)+'">#'+esc(t.genre)+'</button>':'')+'<span class="sp"></span>'+
     '<button type="button" class="btn" data-a="copy">표기 복사</button><a class="btn dl" href="'+t.file+'" download="'+esc(fname(t))+'">mp3 받기</a></div></li>';
   });
