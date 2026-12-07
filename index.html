@@ -7,7 +7,7 @@
 <meta name="description" content="Frenchfries777이 직접 만든 곡과 게임 음악을 검색하고, 파형으로 미리 듣고, mp3로 내려받는 무료 음원 사이트">
 <meta name="theme-color" content="#0e0e0e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div class="amb" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -26,7 +26,6 @@
 <main>
   <div class="tools">
     <div class="search"><input id="q" type="search" placeholder="곡 이름, 게임, 분위기로 검색" autocomplete="off" aria-label="검색"></div>
-    <div class="vw" id="vw" role="group" aria-label="보기 방식"><button type="button" data-v="list">목록</button><button type="button" data-v="grid">격자</button></div>
     <div class="sortw"><button type="button" class="sortb" id="sortBtn" aria-haspopup="listbox" aria-expanded="false"><span class="sl">정렬</span> <b id="sortLbl">다운로드 많은 순</b> <i>▾</i></button>
       <ul class="dd" id="sortList" role="listbox" hidden>
         <li role="option" data-v="dl">다운로드 많은 순</li><li role="option" data-v="new">최신순</li><li role="option" data-v="title">이름순</li><li role="option" data-v="dur-d">긴 곡 먼저</li><li role="option" data-v="dur-a">짧은 곡 먼저</li>
@@ -35,7 +34,7 @@
   <div class="chips" id="fMood" aria-label="분위기"></div>
   <div class="chips" id="fGenre" aria-label="장르"></div>
     <div class="count" id="count"></div>
-  <ol class="list" id="list"></ol>
+  <ol class="list gv" id="list"></ol>
   <div class="empty" id="empty" hidden>맞는 곡이 없어요. 필터를 줄여 보세요.</div>
 
   <section class="lic" id="lic">
@@ -60,6 +59,6 @@
     <button id="pNext" class="nbtn" aria-label="다음 곡">▶▶</button>
   </div>
 </div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
