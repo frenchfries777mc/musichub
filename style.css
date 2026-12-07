@@ -6,7 +6,7 @@ button,input,select{font:inherit;color:inherit}
 a{color:var(--gold)}
 .top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto;padding:16px 20px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--tx)}
-.brand b{font-size:18px;letter-spacing:.02em}.brand i{font-style:normal;color:var(--mut);font-size:13px}
+.brand img{width:28px;height:28px;border-radius:8px;display:block}.brand b{font-size:18px;letter-spacing:.02em}.brand i{font-style:normal;color:var(--mut);font-size:13px}
 .dot{width:12px;height:12px;border-radius:3px;background:var(--gold)}
 .hubl{font-size:13px;text-decoration:none;color:var(--mut)}.hubl:hover{color:var(--gold)}
 .hero{max-width:980px;margin:0 auto;padding:36px 20px 24px}
