@@ -109,6 +109,7 @@ function render(){var q=($('eq').value||'').trim().toLowerCase();
     '<label>원작자<input type="text" data-f="author" value="'+esc(t.author)+'"><span class="pk" data-k="author"></span></label>'+
     '<label>출처 표시<input type="text" data-f="game" value="'+esc(t.game)+'"><span class="pk" data-k="game"></span></label>'+
     '<label class="wide">설명<input type="text" data-f="desc" value="'+esc(t.desc)+'"></label></div>'+
+    '<div class="row cvr"><span class="cvp">'+(rows[t.id]&&rows[t.id].cover?'<img src="'+esc(rows[t.id].cover)+'" alt="">':'<em>자동 그림</em>')+'</span><label class="fl">앨범 그림 <input type="file" data-cover accept="image/*"></label>'+(rows[t.id]&&rows[t.id].cover?'<button class="btn warn" data-a="cvdel">자동 그림으로</button>':'')+'<span class="msg"></span></div>'+
     '<div class="row swp"><label class="fl">mp3 바꾸기 <input type="file" data-swap accept="audio/mpeg,.mp3"></label><span class="msg"></span></div>'+
     '<div class="row"><button class="btn dl" data-a="save">저장</button><button class="btn warn" data-a="del">'+(t.hidden?'되돌리기':(t.added?'삭제':'숨기기'))+'</button><span class="msg"></span></div></div>';}).join('');fillPk($('eList'));}
 function edit(e){var b=e.target.closest('button[data-a]');if(!b||busy)return;
@@ -182,5 +183,27 @@ $('eList').addEventListener('change',function(e){var inp=e.target.closest('input
     if(old&&old.indexOf(pre)===0)fetch(SB+'/storage/v1/object/musichub/'+old.slice(pre.length),{method:'DELETE',headers:H({})}).catch(function(){});
     m.textContent='바꿨어요('+Math.floor(a.dur/60)+':'+('0'+Math.round(a.dur%60)).slice(-2)+'). 사이트에 바로 보여요.';m.className='msg ok';inp.value='';})
   .catch(function(er){bad('실패: '+er.message);}).then(function(){busy=false;});});$('eq').addEventListener('input',function(){if(base.length)render();});
+/* 앨범 그림: 가운데를 정사각형으로 잘라 600px JPG로 줄여 올려요 (총괄 개발자만 저장돼요) */
+function squareJpg(f){return new Promise(function(ok,no){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=600;
+  c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,600,600);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):no(new Error('그림을 바꾸지 못했어요.'));},'image/jpeg',.86);};im.onerror=function(){no(new Error('이미지를 읽을 수 없어요.'));};im.src=u;});}
+function cvErr(e){return /cover|schema cache|mime/i.test(e.message)?'먼저 musichub-covers.sql을 실행해 주세요.':e.message;}
+$('eList').addEventListener('change',function(e){var inp=e.target.closest('input[data-cover]');if(!inp||busy)return;
+  var f=inp.files[0],r=inp.closest('.er'),id=r.dataset.id,m=r.querySelector('.cvr .msg');if(!f)return;
+  if(!/^image\//.test(f.type)){m.textContent='이미지 파일만 올릴 수 있어요.';m.className='msg err';inp.value='';return;}
+  busy=true;m.className='msg';m.textContent='올리는 중…';
+  var name='covers/'+id+'-'+Date.now().toString(36)+'.jpg',url=SB+'/storage/v1/object/public/musichub/'+name,old=rows[id]&&rows[id].cover;
+  squareJpg(f).then(function(b){return ensure().then(function(){return fetch(SB+'/storage/v1/object/musichub/'+name,{method:'POST',headers:H({'Content-Type':'image/jpeg','x-upsert':'false'}),body:b});});})
+  .then(function(rs){if(!rs.ok)return rs.json().then(function(j){throw new Error(j.message||('HTTP '+rs.status));});})
+  .then(function(){return rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:id,cover:url})});})
+  .then(function(){rows[id]=Object.assign(rows[id]||{id:id},{cover:url});var pre=SB+'/storage/v1/object/public/musichub/';if(old&&old.indexOf(pre)===0)fetch(SB+'/storage/v1/object/musichub/'+old.slice(pre.length),{method:'DELETE',headers:H({})}).catch(function(){});
+    var cp=r.querySelector('.cvp');cp.innerHTML='<img src="'+esc(url)+'" alt="">';m.textContent='그림을 바꿨어요. 사이트에 바로 보여요.';m.className='msg ok';inp.value='';})
+  .catch(function(er){m.textContent='실패: '+cvErr(er);m.className='msg err';}).then(function(){busy=false;});});
+$('eList').addEventListener('click',function(e){var b=e.target.closest('button[data-a="cvdel"]');if(!b||busy)return;e.stopPropagation();
+  var r=b.closest('.er'),id=r.dataset.id,m=r.querySelector('.cvr .msg'),old=rows[id]&&rows[id].cover;if(!old)return;
+  if(b.dataset.arm!=='1'){b.dataset.arm='1';var o=b.textContent;b.textContent='정말 지울까요?';setTimeout(function(){b.dataset.arm='';b.textContent=o;},4000);return;}
+  busy=true;m.textContent='처리하는 중…';m.className='msg';
+  rest('mh_tracks',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:id,cover:null})})
+  .then(function(){var pre=SB+'/storage/v1/object/public/musichub/';if(old.indexOf(pre)===0)fetch(SB+'/storage/v1/object/musichub/'+old.slice(pre.length),{method:'DELETE',headers:H({})}).catch(function(){});rows[id].cover=null;r.querySelector('.cvp').innerHTML='<em>자동 그림</em>';b.remove();m.textContent='자동 그림으로 돌렸어요.';m.className='msg ok';})
+  .catch(function(er){m.textContent='실패: '+cvErr(er);m.className='msg err';}).then(function(){busy=false;});},true);
 restore();
 })();
