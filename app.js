@@ -44,6 +44,7 @@ function init(){
   sl.children[0].classList.add('on');
   au.addEventListener('timeupdate',tick);au.addEventListener('ended',function(){go(1);});
   au.addEventListener('play',paint);au.addEventListener('pause',paint);au.addEventListener('loadedmetadata',tick);
+  $('vw').onclick=function(e){var b=e.target.closest('button[data-v]');if(!b||b.dataset.v===vmode)return;vmode=b.dataset.v;try{localStorage.setItem('mh.view',vmode);}catch(x){}render();};
   $('pPlay').onclick=function(){if(cur<0){if(view.length)play(view[0]);}else toggle();};
   $('pNext').onclick=function(){go(1);};
   $('pSeek').addEventListener('input',function(){if(au.duration)au.currentTime=au.duration*this.value/1000;});
@@ -57,8 +58,10 @@ function match(t){
   if(q){var s=(t.title+' '+t.game+' '+t.genre+' '+t.author+' '+t.moods.join(' ')+' '+t.desc).toLowerCase();if(s.indexOf(q)<0)return false;}
   return true;
 }
+var vmode='list';try{vmode=localStorage.getItem('mh.view')==='grid'?'grid':'list';}catch(e){}
 function render(){
   view=T.filter(match);
+  $('list').classList.toggle('gv',vmode==='grid');[].forEach.call(document.querySelectorAll('#vw button'),function(b){b.classList.toggle('on',b.dataset.v===vmode);});
   var ord=T.map(function(t,i){return i;});
   view.sort(function(a,b){
     if(sort==='new')return (b.at||0)-(a.at||0)||T.indexOf(a)-T.indexOf(b);
@@ -72,7 +75,7 @@ function render(){
   $('empty').hidden=view.length>0;
   var h='';
   view.forEach(function(t){
-    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="144" height="144"></canvas>')+'<button type="button" class="pb" aria-label="재생">▶</button></div>'+
+    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="288" height="288"></canvas>')+'<button type="button" class="pb" aria-label="재생">▶</button></div>'+
     '<div class="hd"><div class="nm">'+esc(t.title)+'</div><div class="sub"><em>'+esc(t.game)+'</em> · '+esc(t.desc)+' · 원작자 '+esc(t.author)+'</div></div><div class="rt"><div class="tm">'+fm(t.dur)+'</div><div class="dc" title="다운로드 수">⬇ <span>'+(t.dl||0)+'</span></div></div>'+
     '<div class="wf" data-a="seek"><canvas></canvas><div class="hov"></div></div>'+
     '<div class="cr"><b>표기</b> <span>'+esc(credit(t))+'</span></div><div class="act">'+t.moods.map(function(m){return '<button type="button" class="tag" data-k="mood" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
@@ -81,7 +84,7 @@ function render(){
   });
   $('list').innerHTML=h;
   [].forEach.call(document.querySelectorAll('.chip'),function(c){c.classList.toggle('on',sel[c.dataset.k]===c.dataset.v);});
-  [].forEach.call(document.querySelectorAll('.tr'),function(r){draw(r);var cc=r.querySelector('canvas.cv');if(cc)art(cc,byId(r.dataset.id),144);});
+  [].forEach.call(document.querySelectorAll('.tr'),function(r){draw(r);var cc=r.querySelector('canvas.cv');if(cc)art(cc,byId(r.dataset.id),288);});
   paint();
 }
 function byId(id){return T.filter(function(t){return t.id===id;})[0];}
