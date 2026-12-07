@@ -40,12 +40,21 @@
     <div class="row"><button class="btn dl" id="tagAll">올린 곡 전부에 표기 넣기</button><span class="msg" id="tMsg"></span></div>
   </section>
 
+  <section class="box" id="verBox" hidden>
+    <h2>워터마크 확인</h2>
+    <p class="small">의심되는 mp3를 고르면 소리 안에 새긴 번호를 찾아 어느 곡인지 알려 줘요. 약 20초 이상 남아 있어야 해요.</p>
+    <div class="row"><input type="file" id="vFile" accept="audio/*,.mp3"><button class="btn dl" id="vGo">확인</button><span class="msg" id="vMsg"></span></div>
+    <div id="vOut"></div>
+  </section>
+
   <section class="box" id="editBox" hidden>
     <h2>곡 고치기</h2>
     <input id="eq" type="search" placeholder="곡 찾기" class="eq">
     <div id="eList"></div>
   </section>
 </main>
-<script src="admin.js?v=13"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="wm.js?v=1"></script>
+<script src="admin.js?v=14"></script>
 </body>
 </html>
