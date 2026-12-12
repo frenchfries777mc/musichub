@@ -7,7 +7,7 @@
 <title>Musichub · 관리</title>
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css?v=12">
-<link rel="stylesheet" href="admin.css?v=12">
+<link rel="stylesheet" href="admin.css?v=13">
 </head>
 <body>
 <header class="top"><a class="brand" href="../"><span class="dot"></span><b>Musichub</b><i>관리</i></a><a class="hubl" href="../">사이트 →</a></header>
@@ -30,6 +30,8 @@
       <label>원작자<input id="aAuthor" type="text" maxlength="40" value="Frenchfries777"><span class="pk" data-k="author"></span></label>
       <label>출처 표시<input id="aGame" type="text" maxlength="30" value="오리지널"><span class="pk" data-k="game"></span></label>
       <label class="wide">설명<input id="aDesc" type="text" maxlength="120"></label>
+      <label>앨범 그림 (미리 정하기, 안 고르면 자동 그림)<input id="aCover" type="file" accept="image/*"><span id="aCvPrev"></span></label>
+      <label class="chk wide"><input id="aLoop" type="checkbox"> 루프 가능 <span class="small" id="aLoopHint"></span></label>
     </div>
     <div class="row"><button class="btn dl" id="aGo" disabled>올리기</button><span class="msg" id="aMsg"></span></div>
   </section>
@@ -37,7 +39,14 @@
   <section class="box" id="tagBox" hidden>
     <h2>mp3 표기</h2>
     <p class="small">곡 파일 안에 이름, 원작자, 저작권(CC BY 4.0), 사이트 주소를 넣어요. 새로 올리는 곡은 자동으로 들어가요. 이미 올린 곡은 아래 버튼으로 한 번에 넣어요.</p>
-    <div class="row"><button class="btn dl" id="tagAll">올린 곡 전부에 표기 넣기</button><span class="msg" id="tMsg"></span></div>
+    <p class="small" id="wmStat">불러오는 중…</p>
+    <div class="row"><button class="btn dl" id="tagAll">워터마크 없는 곡에 넣기</button><span class="msg" id="tMsg"></span></div>
+  </section>
+
+  <section class="box" id="bkBox" hidden>
+    <h2>백업</h2>
+    <p class="small">곡 정보(고친 이름, 설명, 그림 주소 등)와 워터마크 번호표를 파일 하나로 내려받아요. 가끔 받아 두세요.</p>
+    <div class="row"><button class="btn dl" id="bkGo">백업 내려받기</button><span class="msg" id="bMsg"></span></div>
   </section>
 
   <section class="box" id="verBox" hidden>
@@ -54,7 +63,7 @@
   </section>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
-<script src="wm.js?v=1"></script>
-<script src="admin.js?v=15"></script>
+<script src="wm.js?v=2"></script>
+<script src="admin.js?v=16"></script>
 </body>
 </html>

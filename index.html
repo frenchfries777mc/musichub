@@ -7,7 +7,8 @@
 <meta name="description" content="Frenchfries777이 직접 만든 곡과 게임 음악을 검색하고, 파형으로 미리 듣고, mp3로 내려받는 무료 음원 사이트">
 <meta name="theme-color" content="#0e0e0e">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=16">
+<script src="theme.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div class="amb" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -33,6 +34,7 @@
   </div>
   <div class="chips" id="fMood" aria-label="분위기"></div>
   <div class="chips" id="fGenre" aria-label="장르"></div>
+  <div class="chips" id="fAuthor" aria-label="원작자"></div>
     <div class="count" id="count"></div>
   <ol class="list gv" id="list"></ol>
   <div class="empty" id="empty" hidden>맞는 곡이 없어요. 필터를 줄여 보세요.</div>
@@ -52,13 +54,15 @@
 
 <div class="player" id="player" aria-label="플레이어">
   <div class="pin">
+    <button id="pPrev" class="nbtn" aria-label="이전 곡">◀◀</button>
     <button id="pPlay" class="pbtn" aria-label="재생">▶</button>
     <div class="pmeta"><div class="pt" id="pTitle">곡을 골라 보세요</div><div class="pg" id="pGame"></div></div>
     <input id="pSeek" type="range" min="0" max="1000" value="0" aria-label="재생 위치">
     <span class="ptm" id="pTime">0:00 / 0:00</span>
     <button id="pNext" class="nbtn" aria-label="다음 곡">▶▶</button>
+    <button id="pRep" class="nbtn rbtn" aria-label="한 곡 반복" aria-pressed="false" title="한 곡 반복">🔁</button>
   </div>
 </div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

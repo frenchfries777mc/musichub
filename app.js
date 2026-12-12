@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null}, q='', sort='dl';
+var D=null, T=[], view=[], cur=-1, au=new Audio(), sel={mood:null,genre:null,game:null,author:null}, q='', sort='dl', rep=false;
 au.preload='none';
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -13,8 +13,8 @@ function extra(){var ac=window.AbortController?new AbortController():null,tm=set
   return fetch(SBU+'/rest/v1/mh_tracks?select=*&order=created_at.desc',{headers:{apikey:SBK,Authorization:'Bearer '+SBK},signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);return r.ok?r.json():[];}).catch(function(){return[];});}
 function merge(base,rows){var by={};base.forEach(function(t){by[t.id]=t;});var add=[];
   rows.forEach(function(r){var t=by[r.id];
-    if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;if(r.author)t.author=r.author;if(r.cover)t.cover=r.cover;if(r.instruments&&r.instruments.length)t.inst=r.instruments;if(r.file&&r.peaks){t.file=r.file;t.peaks=r.peaks;if(Number(r.dur))t.dur=Number(r.dur);if(r.size)t.size=r.size;}}
-    else if(!r.hidden&&r.file&&r.peaks)add.push({at:Date.parse(r.created_at)||0,id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],author:r.author||'',cover:r.cover||'',inst:r.instruments||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
+    if(t){if(r.hidden){t._hide=1;return;}if(r.title)t.title=r.title;if(r.game)t.game=r.game;if(r.descr!=null)t.desc=r.descr;if(r.genre)t.genre=r.genre;if(r.moods&&r.moods.length)t.moods=r.moods;if(r.author)t.author=r.author;if(r.cover)t.cover=r.cover;if(r.loop)t.loop=true;if(r.instruments&&r.instruments.length)t.inst=r.instruments;if(r.file&&r.peaks){t.file=r.file;t.peaks=r.peaks;if(Number(r.dur))t.dur=Number(r.dur);if(r.size)t.size=r.size;}}
+    else if(!r.hidden&&r.file&&r.peaks)add.push({at:Date.parse(r.created_at)||0,id:r.id,title:r.title,game:r.game||'오리지널',desc:r.descr||'',genre:r.genre||'',moods:r.moods||[],author:r.author||'',cover:r.cover||'',loop:!!r.loop,inst:r.instruments||[],dur:Number(r.dur)||0,size:r.size,file:r.file,peaks:r.peaks});});
   var out=add.concat(base.filter(function(t){return !t._hide;}));
   out.forEach(function(t){t.moods=(t.moods||[]).slice();(t.inst||[]).concat(t.genre==='피아노'?['피아노']:[]).forEach(function(x){if(t.moods.indexOf(x)<0)t.moods.push(x);});delete t.inst;if(t.genre==='피아노')t.genre='';t.author=t.author||'Frenchfries777';});
   return out;}
@@ -34,6 +34,7 @@ function init(){
   var GL=uniq(function(t){return t.genre||[];}).filter(function(p){return p[0]!=='피아노';}),FIX=['클래식','네오클래식'];
   var gm={};GL.forEach(function(p){gm[p[0]]=p[1];});
   chips('fGenre','장르','genre',FIX.map(function(g){return[g,gm[g]||0];}).concat(GL.filter(function(p){return FIX.indexOf(p[0])<0;}).sort(function(a,b){return b[1]-a[1];})));
+  chips('fAuthor','원작자','author',uniq(function(t){return t.author||[];}).sort(function(a,b){return b[1]-a[1];}));
   document.addEventListener('click',onClick);
   $('q').addEventListener('input',function(){q=this.value.trim().toLowerCase();render();});
   var sb=$('sortBtn'),sl=$('sortList');
@@ -42,10 +43,13 @@ function init(){
   sl.onclick=function(e){var li=e.target.closest('li');if(!li)return;sort=li.dataset.v;$('sortLbl').textContent=li.textContent;[].forEach.call(sl.children,function(x){x.classList.toggle('on',x===li);});sclose();render();};
   document.addEventListener('click',function(e){if(!e.target.closest('.sortw'))sclose();});
   sl.children[0].classList.add('on');
-  au.addEventListener('timeupdate',tick);au.addEventListener('ended',function(){go(1);});
+  au.addEventListener('timeupdate',tick);au.addEventListener('ended',function(){if(rep){au.currentTime=0;au.play().catch(function(){});}else go(1);});
   au.addEventListener('play',paint);au.addEventListener('pause',paint);au.addEventListener('loadedmetadata',tick);
   $('pPlay').onclick=function(){if(cur<0){if(view.length)play(view[0]);}else toggle();};
   $('pNext').onclick=function(){go(1);};
+  $('pPrev').onclick=function(){go(-1);};
+  $('pRep').onclick=function(){rep=!rep;this.classList.toggle('on',rep);this.setAttribute('aria-pressed',String(rep));try{localStorage.setItem('mh.rep',rep?'1':'');}catch(e){}};
+  try{rep=!!localStorage.getItem('mh.rep');}catch(e){}$('pRep').classList.toggle('on',rep);$('pRep').setAttribute('aria-pressed',String(rep));
   $('pSeek').addEventListener('input',function(){if(au.duration)au.currentTime=au.duration*this.value/1000;});
   render();
   var h=decodeURIComponent((location.hash||'').slice(1));
@@ -54,16 +58,18 @@ function init(){
 function match(t){
   if(sel.mood&&t.moods.indexOf(sel.mood)<0)return false;
   if(sel.genre&&t.genre!==sel.genre)return false;
+  if(sel.author&&t.author!==sel.author)return false;
   if(q){var s=(t.title+' '+t.game+' '+t.genre+' '+t.author+' '+t.moods.join(' ')+' '+t.desc).toLowerCase();if(s.indexOf(q)<0)return false;}
   return true;
 }
+var WEEK=7*86400000;function isNew(t){return !!t.at&&Date.now()-t.at<WEEK;}
 function render(){
   view=T.filter(match);
 
   var ord=T.map(function(t,i){return i;});
   view.sort(function(a,b){
     if(sort==='new')return (b.at||0)-(a.at||0)||T.indexOf(a)-T.indexOf(b);
-    if(sort==='dl')return (b.dl||0)-(a.dl||0)||T.indexOf(a)-T.indexOf(b);
+    if(sort==='dl'){var na=isNew(a),nb=isNew(b);if(na!==nb)return na?-1:1;if(na)return (b.at||0)-(a.at||0);return (b.dl||0)-(a.dl||0)||T.indexOf(a)-T.indexOf(b);}
     if(sort==='title')return a.title.localeCompare(b.title,'ko');
     if(sort==='dur-d')return b.dur-a.dur;
     if(sort==='dur-a')return a.dur-b.dur;
@@ -73,7 +79,7 @@ function render(){
   $('empty').hidden=view.length>0;
   var h='';
   view.forEach(function(t){
-    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="288" height="288"></canvas>')+'<button type="button" class="pb" aria-label="재생">▶</button></div>'+
+    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="288" height="288"></canvas>')+'<button type="button" class="pb" aria-label="재생">▶</button>'+(t.loop?'<span class="lp" title="곡 끝과 처음이 자연스럽게 이어져요">🔁 루프</span>':'')+'</div>'+
     '<div class="hd"><div class="nm">'+esc(t.title)+'</div><div class="sub"><em>'+esc(t.game)+'</em> · '+esc(t.desc)+' · 원작자 '+esc(t.author)+'</div></div><div class="rt"><div class="tm">'+fm(t.dur)+'</div><div class="dc" title="다운로드 수">⬇ <span>'+(t.dl||0)+'</span></div></div>'+
     '<div class="wf" data-a="seek"><canvas></canvas><div class="hov"></div></div>'+
     '<div class="cr"><b>표기</b> <span>'+esc(credit(t))+'</span></div><div class="act">'+t.moods.map(function(m){return '<button type="button" class="tag" data-k="mood" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
@@ -90,10 +96,10 @@ function draw(r,p){
   var t=byId(r.dataset.id),c=r.querySelector('.wf canvas'),w=c.clientWidth||600,h=c.clientHeight||46,dpr=Math.min(2,window.devicePixelRatio||1);
   if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr;}
   var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
-  var n=t.peaks.length,bw=w/n,pp=p||0;
+  var n=t.peaks.length,bw=w/n,pp=p||0,cs=getComputedStyle(document.documentElement),c1=cs.getPropertyValue('--gold').trim()||'#ffd54a',c0=cs.getPropertyValue('--wf-off').trim()||'#3a3a3a';
   for(var i=0;i<n;i++){
     var v=t.peaks[i]/100*(h-4)/1,bh=Math.max(2,v),done=(i+.5)/n<=pp;
-    x.fillStyle=done?'#ffd54a':'#3a3a3a';
+    x.fillStyle=done?c1:c0;
     var rx=i*bw+bw*.18,rw=Math.max(1,bw*.64);
     x.fillRect(rx,(h-bh)/2,rw,bh);
   }
