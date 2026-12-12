@@ -15,19 +15,27 @@ function fft(re,im,inv){
 }
 function band(sr){var lo=Math.floor(1000*N/sr),hi=Math.floor(9000*N/sr),v=new Float64Array(hi-lo);for(var i=0;i<v.length;i++)v[i]=PN[i>>1];return{lo:lo,hi:hi,v:v};}
 function bitsOf(code){var b=[],i;for(i=15;i>=0;i--)b.push((MAGIC>>i)&1);for(i=15;i>=0;i--)b.push((code>>i)&1);return b;}
-/* chans: Float32Array 여러 개. 새 Float32Array 여러 개를 돌려줘요 */
-function embed(chans,sr,code,a){
-  a=a||0.10;var bits=bitsOf(code),bd=band(sr),len=chans[0].length,pad=((-(len-N))%H+H)%H,tot=len+pad,nf=1+Math.floor((tot-N)/H),out=[];
-  for(var c=0;c<chans.length;c++){var x=chans[c],y=new Float64Array(tot),re=new Float64Array(N),im=new Float64Array(N);
-    for(var t=0;t<nf;t++){var o=t*H,s=bits[Math.floor(t/SEG)%32]?1:-1;
-      for(var i=0;i<N;i++){var p=o+i;re[i]=(p<len?x[p]:0)*WIN[i];im[i]=0;}
-      fft(re,im,false);
-      for(var k=bd.lo;k<bd.hi;k++){var g=1+a*s*bd.v[k-bd.lo];re[k]*=g;im[k]*=g;if(k>0&&k<N/2){re[N-k]*=g;im[N-k]*=g;}}
-      fft(re,im,true);
-      for(i=0;i<N;i++)y[o+i]+=re[i]/N*WIN[i];}
-    var f=new Float32Array(len);for(i=0;i<len;i++)f[i]=y[i];out.push(f);}
-  return out;
+/* chans: Float32Array 여러 개. 메모리를 아끼려고 같은 배열 안에서 고쳐 쓰고(제자리), 그 배열을 돌려줘요.
+   onp(0~1)를 주면 진행률을 알리고 가끔 화면에 숨 쉴 틈을 줘서 긴 곡에서도 멈추지 않아요 */
+function embedAsync(chans,sr,code,a,onp){
+  a=a||0.10;var bits=bitsOf(code),bd=band(sr),len=chans[0].length,nf=1+Math.ceil((len-N)/H),nc=chans.length,c=0,t=0;
+  var re=new Float64Array(N),im=new Float64Array(N),carry=new Float64Array(H),x=chans[0];
+  return new Promise(function(done){
+    function step(){var end=Math.min(nf,t+120);
+      for(;t<end;t++){var o=t*H,s=bits[Math.floor(t/SEG)%32]?1:-1;
+        for(var i=0;i<N;i++){var p=o+i;re[i]=(p<len?x[p]:0)*WIN[i];im[i]=0;}
+        fft(re,im,false);
+        for(var k=bd.lo;k<bd.hi;k++){var g=1+a*s*bd.v[k-bd.lo];re[k]*=g;im[k]*=g;if(k>0&&k<N/2){re[N-k]*=g;im[N-k]*=g;}}
+        fft(re,im,true);
+        for(i=0;i<H;i++){var q=o+i;if(q<len)x[q]=carry[i]+re[i]/N*WIN[i];}
+        for(i=0;i<H;i++)carry[i]=re[H+i]/N*WIN[H+i];}
+      if(onp)onp((c+t/nf)/nc);
+      if(t<nf){setTimeout(step,0);return;}
+      var o2=nf*H;for(var j=0;j<H;j++){var q2=o2+j;if(q2<len)x[q2]=carry[j];}
+      c++;if(c<nc){x=chans[c];t=0;carry.fill(0);setTimeout(step,0);}else done(chans);}
+    step();});
 }
+function embed(chans,sr,code,a){var res=null;embedAsync(chans,sr,code,a).then(function(r){res=r;});return res;}
 function stat(chans,off,sr){
   var bd=band(sr),len=chans[0].length-off,nf=Math.floor((len-N)/H)+1;if(nf<1)return new Float64Array(0);
   var re=new Float64Array(N),im=new Float64Array(N),n=bd.hi-bd.lo,L=new Float64Array(n),R=new Float64Array(n),res=new Float64Array(nf),nc=chans.length;
@@ -61,13 +69,22 @@ function mp3Rate(buf){var u=new Uint8Array(buf),i=0;
 function decode(buf){var sr=mp3Rate(buf),AC=root.AudioContext||root.webkitAudioContext,c;
   try{c=new AC({sampleRate:sr});}catch(e){c=new AC();}
   return c.decodeAudioData(buf.slice(0)).then(function(ab){var ch=[];for(var i=0;i<ab.numberOfChannels;i++)ch.push(ab.getChannelData(i));try{c.close();}catch(e){}return{chans:ch,sr:ab.sampleRate};});}
-function toInt16(f){var o=new Int16Array(f.length);for(var i=0;i<f.length;i++){var v=Math.max(-1,Math.min(1,f[i]));o[i]=v<0?v*32768:v*32767;}return o;}
-function encode(chans,sr,kbps){var L=root.lamejs;if(!L)throw new Error('mp3 만드는 도구를 못 받았어요.');
-  var nc=chans.length>1?2:1,enc=new L.Mp3Encoder(nc,sr,kbps||128),l=toInt16(chans[0]),r=nc>1?toInt16(chans[1]):null,out=[],B=1152*10;
-  for(var i=0;i<l.length;i+=B){var d=nc>1?enc.encodeBuffer(l.subarray(i,i+B),r.subarray(i,i+B)):enc.encodeBuffer(l.subarray(i,i+B));if(d.length)out.push(new Uint8Array(d));}
-  var e=enc.flush();if(e.length)out.push(new Uint8Array(e));return new Blob(out,{type:'audio/mpeg'});}
-/* mp3 -> 워터마크 넣은 mp3(Blob) */
-function mark(buf,code,kbps){return decode(buf).then(function(d){var m=embed(d.chans,d.sr,code,0.10);return encode(m,d.sr,kbps||128);});}
-root.WM={CODES:CODES,embed:embed,identify:identify,decode:decode,encode:encode,mark:mark,stat:stat};
+function toInt16(f,s,e){var o=new Int16Array(e-s);for(var i=s;i<e;i++){var v=Math.max(-1,Math.min(1,f[i]));o[i-s]=v<0?v*32768:v*32767;}return o;}
+function encode(chans,sr,kbps,onp){var L=root.lamejs;if(!L)return Promise.reject(new Error('mp3 만드는 도구를 못 받았어요.'));
+  var nc=chans.length>1?2:1,enc=new L.Mp3Encoder(nc,sr,kbps||128),out=[],B=1152*20,n=chans[0].length,i=0;
+  return new Promise(function(ok,no){
+    function step(){try{var end=Math.min(n,i+B*8);
+      for(;i<end;i+=B){var e=Math.min(n,i+B),l=toInt16(chans[0],i,e),d=nc>1?enc.encodeBuffer(l,toInt16(chans[1],i,e)):enc.encodeBuffer(l);if(d.length)out.push(new Uint8Array(d));}
+      if(onp)onp(Math.min(1,i/n));
+      if(i<n){setTimeout(step,0);return;}
+      var f=enc.flush();if(f.length)out.push(new Uint8Array(f));ok(new Blob(out,{type:'audio/mpeg'}));}catch(e){no(e);}}
+    step();});}
+/* 곡 하나를 풀 때 필요한 메모리(MB)와, 이 기기에서 안전한 한도(MB) */
+function memNeed(dur,sr,ch){return Math.round(dur*sr*ch*4/1048576);}
+function memLimit(){var d=(typeof navigator!=='undefined'&&navigator.deviceMemory)||0;return d?d*256:1200;}
+/* 풀어 둔 소리 d({chans,sr}) 에 워터마크를 넣어 mp3(Blob)로. d 는 제자리에서 바뀌어요 */
+function markDec(d,code,kbps,onp){return embedAsync(d.chans,d.sr,code,0.10,function(p){if(onp)onp(p*0.5);}).then(function(){return encode(d.chans,d.sr,kbps||128,function(p){if(onp)onp(0.5+p*0.5);});});}
+function mark(buf,code,kbps,onp){return decode(buf).then(function(d){return markDec(d,code,kbps,onp);});}
+root.WM={CODES:CODES,embed:embed,embedAsync:embedAsync,identify:identify,decode:decode,encode:encode,mark:mark,markDec:markDec,memNeed:memNeed,memLimit:memLimit,stat:stat};
 if(typeof module!=='undefined')module.exports=root.WM;
 })(typeof window!=='undefined'?window:globalThis);
