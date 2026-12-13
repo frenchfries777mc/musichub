@@ -192,4 +192,13 @@ function tick(){
   var r=document.getElementById('t-'+cur);if(r){draw(r,p);r.querySelector('.tm').textContent=fm(au.currentTime)+' / '+fm(d);}
 }
 window.addEventListener('resize',function(){[].forEach.call(document.querySelectorAll('.tr'),function(r){draw(r,r.dataset.id===cur&&au.duration?au.currentTime/au.duration:0);});});
+/* Taloric 질문창에 지금 보는 화면 정보 보내기 (곡 목록·재생 중인 곡만, 개인정보 없음) */
+function boxCtx(){var t=null;T.forEach(function(x){if(x.id===cur)t=x;});
+  var f=[];['mood','genre','game','author'].forEach(function(k){if(sel[k])f.push(k+': '+sel[k]);});
+  var o={화면:'뮤직허브 곡 목록',전체곡수:T.length,보이는곡수:view.length,정렬:sort};
+  if(q)o.검색어=q;if(f.length)o.고른조건=f.join(', ');
+  if(t){o.재생중인곡=t.title;o.게임=t.game;o.장르=t.genre||'';o.분위기=(t.moods||[]).slice(0,8);o.길이=fm(t.dur);}
+  o.보이는곡=view.slice(0,15).map(function(x){return x.title+' ('+x.game+')';});return o;}
+function boxHook(){if(window.TaloricBox&&TaloricBox.setContext)TaloricBox.setContext(boxCtx);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boxHook);else boxHook();
 })();
