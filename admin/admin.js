@@ -239,4 +239,9 @@ $('eList').addEventListener('click',function(e){var b=e.target.closest('button[d
   .then(function(){var pre=SB+'/storage/v1/object/public/musichub/';if(old.indexOf(pre)===0)fetch(SB+'/storage/v1/object/musichub/'+old.slice(pre.length),{method:'DELETE',headers:H({})}).catch(function(){});rows[id].cover=null;r.querySelector('.cvp').innerHTML='<em>자동 그림</em>';b.remove();m.textContent='자동 그림으로 돌렸어요.';m.className='msg ok';})
   .catch(function(er){m.textContent='실패: '+cvErr(er);m.className='msg err';}).then(function(){busy=false;});},true);
 restore();
+/* Taloric 질문창: 로그인한 계정의 토큰과 지금 화면 정보 (비밀번호·토큰은 context 에 넣지 않음) */
+function boxHook(){var B=window.TaloricBox;if(!B)return;
+  if(B.setToken)B.setToken(function(){return ensure().then(function(){return tok||'';},function(){return '';});});
+  if(B.setContext)B.setContext(function(){return {화면:'뮤직허브 관리 페이지',로그인:tok?'했음':'안 했음',곡수:base.length};});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boxHook);else boxHook();
 })();
