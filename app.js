@@ -45,7 +45,7 @@ function init(){
   document.addEventListener('click',function(e){if(!e.target.closest('.sortw'))sclose();});
   sl.children[0].classList.add('on');
   au.addEventListener('timeupdate',tick);au.addEventListener('ended',function(){if(rep){au.currentTime=0;au.play().catch(function(){});}else go(1);});
-  au.addEventListener('play',paint);au.addEventListener('pause',paint);au.addEventListener('loadedmetadata',tick);
+  au.addEventListener('error',function(){if(cur)$('pGame').textContent='이 곡을 불러오지 못했어요. 다음 곡으로 넘어가 보세요.';});au.addEventListener('play',paint);au.addEventListener('pause',paint);au.addEventListener('loadedmetadata',tick);
   $('pPlay').onclick=function(){if(cur<0){if(view.length)play(view[0]);}else toggle();};
   $('pNext').onclick=function(){go(1);};
   $('pPrev').onclick=function(){go(-1);};
