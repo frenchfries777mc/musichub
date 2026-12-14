@@ -5,6 +5,7 @@ au.preload='none';
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function fm(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+var IC={play:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M6.5 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L8 4.64A1 1 0 0 0 6.5 5.5z"/></svg>',pause:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',loop:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5l3 3-3 3"/><path d="M4 11v-1.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg>'};
 function credit(t){var u=location.origin&&location.origin!=='null'?location.origin+'/#'+t.id:'';return '♪ "'+t.title+'" by '+(t.author||'Frenchfries777')+(u?' · '+u:'')+' · CC BY 4.0';}
 function fname(t){return ('Frenchfries777 - '+t.title).replace(/[\\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()+'.mp3';}
 var SBU='https://kebsbuvuutilitwlvxzv.supabase.co',SBK='sb_publishable_4Egu0zm3p6cxWGvP_-GlIw_mlCpO1Nf';
@@ -79,7 +80,7 @@ function render(){
   $('empty').hidden=view.length>0;
   var h='';
   view.forEach(function(t){
-    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="288" height="288"></canvas>')+'<button type="button" class="pb" aria-label="재생">▶</button>'+(t.loop?'<span class="lp" title="곡 끝과 처음이 자연스럽게 이어져요">🔁 루프</span>':'')+'</div>'+
+    h+='<li class="tr" id="t-'+t.id+'" data-id="'+t.id+'"><div class="cvw" data-a="play">'+(t.cover?'<img class="cv" src="'+esc(t.cover)+'" alt="" loading="lazy" decoding="async">':'<canvas class="cv" width="288" height="288"></canvas>')+'<button type="button" class="pb" aria-label="재생">'+IC.play+'</button>'+(t.loop?'<span class="lp" title="곡 끝과 처음이 자연스럽게 이어져요">'+IC.loop+'루프</span>':'')+'</div>'+
     '<div class="hd"><div class="nm">'+esc(t.title)+'</div><div class="sub"><em>'+esc(t.game)+'</em> · '+esc(t.desc)+' · 원작자 '+esc(t.author)+'</div></div><div class="rt"><div class="tm">'+fm(t.dur)+'</div><div class="dc" title="다운로드 수">⬇ <span>'+(t.dl||0)+'</span></div></div>'+
     '<div class="wf" data-a="seek"><canvas></canvas><div class="hov"></div></div>'+
     '<div class="cr"><b>표기</b> <span>'+esc(credit(t))+'</span></div><div class="act">'+t.moods.map(function(m){return '<button type="button" class="tag" data-k="mood" data-v="'+esc(m)+'">#'+esc(m)+'</button>';}).join('')+
@@ -181,10 +182,10 @@ function go(d){
 function paint(){
   [].forEach.call(document.querySelectorAll('.tr'),function(r){
     var on=r.dataset.id===cur;r.classList.toggle('cur',on);
-    r.querySelector('.pb').textContent=on&&!au.paused?'❚❚':'▶';
+    var pb=r.querySelector('.pb'),pl=on&&!au.paused;if(pb.dataset.s!==String(pl)){pb.innerHTML=pl?IC.pause:IC.play;pb.dataset.s=String(pl);pb.setAttribute('aria-label',pl?'일시정지':'재생');}
     if(!on){var tt=byId(r.dataset.id);r.querySelector('.tm').textContent=fm(tt.dur);draw(r,0);}
   });
-  $('pPlay').textContent=cur&&!au.paused?'❚❚':'▶';
+  var pp=$('pPlay'),pq=!!(cur&&!au.paused);if(pp.dataset.s!==String(pq)){pp.innerHTML=pq?IC.pause:IC.play;pp.dataset.s=String(pq);pp.setAttribute('aria-label',pq?'일시정지':'재생');}
 }
 function tick(){
   var d=au.duration||0,p=d?au.currentTime/d:0;

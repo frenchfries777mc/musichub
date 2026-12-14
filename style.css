@@ -110,6 +110,11 @@ main{max-width:980px;margin:0 auto;padding:0 20px}
 
 .lp{position:absolute;left:6px;bottom:6px;font-size:11px;line-height:1;padding:3px 7px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;pointer-events:none}
 .gv .lp{left:10px;bottom:10px}
-.rbtn{font-size:14px;opacity:.6}.rbtn.on{opacity:1;border-color:var(--gold);background:var(--gold2)}
+.ic{display:block;width:18px;height:18px;pointer-events:none}
+.pbtn,.nbtn,.pb{display:grid;place-items:center;padding:0}
+.nbtn .ic{width:17px;height:17px}.pb .ic{width:15px;height:15px}.gv .pb .ic{width:19px;height:19px}.pbtn .ic{width:19px;height:19px}
+.lp{display:inline-flex;align-items:center;gap:4px}.lp .ic{width:11px;height:11px}
+.rbtn .ic{width:19px;height:19px}
+.rbtn{opacity:.6}.rbtn.on{opacity:1;border-color:var(--gold);background:var(--gold2)}
 
 #fAuthor .cw{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
